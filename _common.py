@@ -1,7 +1,7 @@
 import json
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
-from server import (OPENROUTER_API_KEY, OPENROUTER_MODEL, weather_data, nearby_centres, disease_alerts, safe_float, openrouter_generate, parse_json_answer)
+from cropcare_core import (OPENROUTER_API_KEY, OPENROUTER_MODEL, weather_data, nearby_centres, disease_alerts, safe_float, openrouter_generate, parse_json_answer)
 
 MAX_BODY_BYTES = 4 * 1024 * 1024
 SYSTEM = (
