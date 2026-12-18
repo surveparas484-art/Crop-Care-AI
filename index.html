@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover">
+<title>CropCare AI — Intelligent Crop Disease Detection & Farmer Assistant</title>
+<meta name="description" content="CropCare AI helps farmers detect crop diseases instantly and get smart, actionable farming guidance.">
+
+<!-- Bootstrap CDN -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<!-- Font Awesome CDN -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<!-- Google Fonts: Space Grotesk (display) + Inter (body) + JetBrains Mono (data/utility) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+
+<style>
+/* ============================================================
+   CROPCARE AI — DESIGN TOKENS
+   Palette: soil-to-canopy gradient system
+   #0B2E1F  deep canopy   (bg base, dark)
+   #123D28  moss shadow   (panels)
+   #2FA96A  living green  (primary accent)
+   #A9E34B  sprout lime   (secondary accent / highlights)
+   #F6F3EA  husk cream    (light bg / text on dark)
+   #E08A3E  harvest amber (alerts / warnings)
+   Type: Space Grotesk (display) + Inter (body) + JetBrains Mono (data readouts)
+   Signature element: the "Field Scan" ring — a circular growth-ring
+   scanner used on the AI detection page, echoed subtly as a loading
+   motif across the app (splash, buttons, empty states).
+   ============================================================ */
+:root{
+  --canopy:#0B2E1F;
+  --moss:#123D28;
+  --moss-2:#16472F;
+  --green:#2FA96A;
+  --green-light:#4FC98A;
+  --lime:#A9E34B;
+  --cream:#F6F3EA;
+  --cream-dim:#D9D4C4;
+  --amber:#E08A3E;
+  --red:#E06A5A;
+  --glass:rgba(246,243,234,0.06);
+  --glass-brd:rgba(246,243,234,0.12);
+  --shadow-soft:0 20px 50px -20px rgba(0,0,0,0.5);
+  --radius-lg:26px;
+  --radius-md:18px;
+  --radius-sm:12px;
+  --ff-display:'Space Grotesk', sans-serif;
+  --ff-body:'Inter', sans-serif;
+  --ff-mono:'JetBrains Mono', monospace;
+}
+[data-theme="light"]{
+  --canopy:#F6F3EA;
+  --moss:#FFFFFF;
+  --moss-2:#EFEBDD;
+  --cream:#123D28;
+  --cream-dim:#3B5245;
+  --glass:rgba(18,61,40,0.05);
+  --glass-brd:rgba(18,61,40,0.12);
+  --shadow-soft:0 20px 50px -25px rgba(18,61,40,0.35);
+}
+
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  margin:0;
+  font-family:var(--ff-body);
+  background:
+    radial-gradient(1200px 600px at 100% -10%, rgba(47,169,106,0.18), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(169,227,75,0.10), transparent 55%),
+    var(--canopy);
+  color:var(--cream);
+  min-height:100vh;
+  overflow-x:hidden;
+  transition:background .4s ease, color .4s ease;
+}
+h1,h2,h3,h4,.display{font-family:var(--ff-display); letter-spacing:-0.01em;}
+.mono{font-family:var(--ff-mono); letter-spacing:0.02em;}
+a{color:inherit; text-decoration:none;}
+button{font-family:inherit;}
+::selection{background:var(--lime); color:var(--canopy);}
+
+/* Reduced motion respect */
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important;}
+}
+
+/* ===== App shell ===== */
+.app{
+  max-width:520px;
+  margin:0 auto;
+  min-height:100vh;
+  position:relative;
+  display:flex;
+  flex-direction:column;
+}
+.page{ display:none; padding:20px 18px 100px; animation:fadeUp .45s ease; }
+.page.active{ display:block; }
+@keyframes fadeUp{ from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+
+/* ===== Glass card ===== */
+.glass{
+  background:var(--glass);
+  border:1px solid var(--glass-brd);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  border-radius:var(--radius-lg);
+}
+.card-soft{
+  background:var(--moss);
+  border:1px solid var(--glass-brd);
+  border-radius:var(--radius-lg);
+  box-shadow:var(--shadow-soft);
+}
+
+/* ===== Buttons ===== */
+.btn-leaf{
+  background:linear-gradient(135deg, var(--green) 0%, var(--lime) 130%);
+  color:#0B2E1F;
+  font-weight:700;
+  border:none;
+  border-radius:999px;
+  padding:14px 22px;
+  box-shadow:0 12px 28px -10px rgba(47,169,106,0.55);
+  transition:transform .18s ease, box-shadow .18s ease;
+}
+.btn-leaf:hover, .btn-leaf:focus-visible{ transform:translateY(-2px); box-shadow:0 16px 34px -8px rgba(47,169,106,0.7); color:#0B2E1F; outline:2px solid var(--lime); outline-offset:2px;}
+.btn-ghost{
+  background:transparent;
+  border:1px solid var(--glass-brd);
+  color:var(--cream);
+  border-radius:999px;
+  padding:12px 20px;
+  font-weight:600;
+}
+.btn-ghost:hover, .btn-ghost:focus-visible{ background:var(--glass); outline:2px solid var(--green); outline-offset:2px;}
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible{
+  outline:2px solid var(--lime); outline-offset:2px;
+}
+
+/* ===== Splash ===== */
+#splash{
+  position:fixed; inset:0; z-index:999;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  background:
+    radial-gradient(900px 500px at 50% -10%, rgba(47,169,106,0.35), transparent 60%),
+    var(--canopy);
+  text-align:center;
+}
+.ring-scan{
+  width:120px; height:120px; border-radius:50%;
+  border:3px solid var(--glass-brd);
+  position:relative;
+  display:flex; align-items:center; justify-content:center;
+  margin-bottom:26px;
+}
+.ring-scan::before{
+  content:''; position:absolute; inset:-3px; border-radius:50%;
+  border:3px solid transparent; border-top-color:var(--lime); border-right-color:var(--green);
+  animation:spin 1.4s linear infinite;
+}
+.ring-scan i{ font-size:42px; color:var(--lime); animation:pulse 1.8s ease-in-out infinite; }
+@keyframes spin{ to{ transform:rotate(360deg);} }
+@keyframes pulse{ 0%,100%{ transform:scale(1); opacity:1;} 50%{ transform:scale(1.08); opacity:.75;} }
+#splash h1{ font-size:2rem; font-weight:800; margin:0 0 6px; color:var(--cream); }
+#splash p{ color:var(--cream-dim); font-size:.95rem; letter-spacing:.04em; text-transform:uppercase; }
+.splash-bar{ width:180px; height:4px; border-radius:99px; background:var(--glass-brd); margin-top:22px; overflow:hidden; }
+.splash-bar::after{ content:''; display:block; height:100%; width:40%; background:linear-gradient(90deg,var(--green),var(--lime)); border-radius:99px; animation:load 1.6s ease-in-out infinite; }
+@keyframes load{ 0%{ transform:translateX(-100%);} 100%{ transform:translateX(350%);} }
+
+/* ===== Login ===== */
+.login-hero{
+  height:190px; border-radius:var(--radius-lg);
+  background:linear-gradient(135deg, var(--moss-2), var(--moss));
+  position:relative; overflow:hidden; margin-bottom:22px;
+  display:flex; align-items:center; justify-content:center;
+}
+.login-hero::before{
+  content:''; position:absolute; inset:0;
+  background: repeating-linear-gradient(120deg, rgba(169,227,75,0.08) 0 2px, transparent 2px 26px);
+}
+.login-hero i{ font-size:64px; color:var(--lime); filter:drop-shadow(0 10px 20px rgba(169,227,75,.35)); }
+.form-control, .form-select{
+  background:var(--glass); border:1px solid var(--glass-brd); color:var(--cream);
+  border-radius:var(--radius-sm); padding:12px 14px;
+}
+.form-control:focus, .form-select:focus{
+  background:var(--glass); color:var(--cream); border-color:var(--green);
+  box-shadow:0 0 0 3px rgba(47,169,106,0.25);
+}
+.form-control::placeholder{ color:var(--cream-dim); }
+.form-label{ font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; color:var(--cream-dim); font-weight:600; }
+
+/* ===== Top bar ===== */
+.topbar{
+  position:sticky; top:0; z-index:20;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:16px 18px 12px; backdrop-filter:blur(14px);
+  background:linear-gradient(180deg, var(--canopy) 60%, transparent);
+}
+.topbar .brand{ display:flex; align-items:center; gap:10px; }
+.topbar .brand i{ color:var(--lime); font-size:1.3rem; }
+.topbar .brand span{ font-family:var(--ff-display); font-weight:700; font-size:1.05rem; }
+.icon-btn{
+  width:40px; height:40px; border-radius:50%;
+  background:var(--glass); border:1px solid var(--glass-brd);
+  display:flex; align-items:center; justify-content:center; color:var(--cream);
+}
+
+/* ===== Dashboard grid ===== */
+.eyebrow{ font-size:.72rem; letter-spacing:.14em; text-transform:uppercase; color:var(--green-light); font-weight:700; margin-bottom:6px; }
+.greeting{ font-size:1.5rem; font-weight:700; margin-bottom:2px; }
+.subgreet{ color:var(--cream-dim); font-size:.9rem; margin-bottom:20px; }
+
+.dash-grid{
+  display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:18px;
+}
+.dash-card{
+  padding:18px 16px; cursor:pointer; position:relative; overflow:hidden;
+  min-height:128px; display:flex; flex-direction:column; justify-content:space-between;
+  transition:transform .18s ease, border-color .18s ease;
+}
+.dash-card:hover{ transform:translateY(-3px); border-color:var(--green); }
+.dash-card .ic{
+  width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(135deg, rgba(47,169,106,.35), rgba(169,227,75,.2)); font-size:1.15rem; color:var(--lime);
+}
+.dash-card .lbl{ font-weight:700; font-size:.95rem; margin-top:10px; }
+.dash-card .sub{ font-size:.74rem; color:var(--cream-dim); }
+.dash-card.wide{ grid-column:1 / -1; flex-direction:row; align-items:center; gap:14px; min-height:auto; }
+.dash-card.wide .ic{ flex-shrink:0; }
+
+/* ===== Section header ===== */
+.sec-head{ display:flex; align-items:center; gap:12px; margin-bottom:18px; }
+.sec-head .back{
+  width:38px; height:38px; border-radius:50%; background:var(--glass); border:1px solid var(--glass-brd);
+  display:flex; align-items:center; justify-content:center; flex-shrink:0; color:var(--cream);
+}
+.sec-head h2{ font-size:1.25rem; font-weight:700; margin:0; }
+.sec-head .sub{ font-size:.78rem; color:var(--cream-dim); }
+
+/* ===== Upload / detect ===== */
+.upload-zone{
+  border:2px dashed var(--glass-brd); border-radius:var(--radius-lg);
+  padding:34px 18px; text-align:center; cursor:pointer;
+  transition:border-color .2s ease, background .2s ease;
+}
+.upload-zone:hover{ border-color:var(--green); background:var(--glass); }
+.upload-zone i{ font-size:2.2rem; color:var(--lime); margin-bottom:10px; }
+#previewWrap{ display:none; margin-top:16px; }
+#previewImg{ width:100%; border-radius:var(--radius-md); max-height:280px; object-fit:cover; display:block; }
+.scan-overlay{ position:relative; overflow:hidden; border-radius:var(--radius-md); }
+.scan-overlay.scanning::after{
+  content:''; position:absolute; left:0; right:0; height:3px; top:0;
+  background:linear-gradient(90deg, transparent, var(--lime), transparent);
+  box-shadow:0 0 18px 4px var(--lime);
+  animation:scanline 1.4s ease-in-out infinite;
+}
+@keyframes scanline{ 0%{ top:0;} 50%{ top:96%;} 100%{ top:0;} }
+
+/* ===== Result meter ===== */
+.health-ring{ width:120px; height:120px; margin:0 auto; position:relative; }
+.health-ring svg{ transform:rotate(-90deg); }
+.health-ring .pct{
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  flex-direction:column; font-family:var(--ff-mono); font-weight:700;
+}
+.health-ring .pct b{ font-size:1.5rem; color:var(--lime); }
+.health-ring .pct small{ font-size:.62rem; color:var(--cream-dim); }
+
+.tag{
+  display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px;
+  font-size:.72rem; font-weight:700; letter-spacing:.03em; text-transform:uppercase;
+}
+.tag-high{ background:rgba(224,106,90,.18); color:#F19587; border:1px solid rgba(224,106,90,.4); }
+.tag-med{ background:rgba(224,138,62,.18); color:var(--amber); border:1px solid rgba(224,138,62,.4); }
+.tag-low{ background:rgba(47,169,106,.18); color:var(--green-light); border:1px solid rgba(47,169,106,.4); }
+
+.report-row{ display:flex; gap:12px; padding:14px 0; border-bottom:1px solid var(--glass-brd); }
+.report-row:last-child{ border-bottom:none; }
+.report-row .ic{ width:36px; height:36px; border-radius:10px; background:var(--glass); display:flex; align-items:center; justify-content:center; flex-shrink:0; color:var(--lime); }
+.report-row h4{ font-size:.85rem; margin:0 0 3px; font-weight:700; }
+.report-row p{ font-size:.82rem; color:var(--cream-dim); margin:0; line-height:1.5; }
+
+.demo-note{
+  display:flex; gap:10px; padding:12px 14px; border-radius:var(--radius-sm);
+  background:rgba(224,138,62,.1); border:1px solid rgba(224,138,62,.3); font-size:.78rem; color:var(--cream-dim);
+}
+.demo-note i{ color:var(--amber); }
+
+/* ===== Chat ===== */
+.chat-window{ display:flex; flex-direction:column; gap:12px; min-height:340px; }
+.bubble{ max-width:82%; padding:12px 14px; border-radius:16px; font-size:.88rem; line-height:1.5; }
+.bubble.ai{ background:var(--glass); border:1px solid var(--glass-brd); align-self:flex-start; border-bottom-left-radius:4px; }
+.bubble.user{ background:linear-gradient(135deg,var(--green),var(--green-light)); color:#0B2E1F; align-self:flex-end; border-bottom-right-radius:4px; font-weight:600; }
+.chat-input-bar{ display:flex; gap:10px; margin-top:14px; position:sticky; bottom:78px; }
+
+/* ===== Weather ===== */
+.weather-hero{
+  border-radius:var(--radius-lg); padding:26px 22px; background:linear-gradient(135deg,var(--moss-2),var(--moss));
+  display:flex; align-items:center; justify-content:space-between;
+}
+.weather-hero .temp{ font-size:3rem; font-weight:800; font-family:var(--ff-display); }
+.weather-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:14px; }
+.weather-mini{ padding:14px 10px; text-align:center; }
+.weather-mini i{ color:var(--lime); font-size:1.2rem; margin-bottom:6px; }
+.weather-mini .v{ font-weight:700; font-family:var(--ff-mono); }
+.weather-mini .l{ font-size:.68rem; color:var(--cream-dim); text-transform:uppercase; letter-spacing:.05em; }
+
+/* ===== Lists / misc ===== */
+.list-card{ padding:16px; margin-bottom:12px; display:flex; gap:14px; align-items:flex-start; }
+.list-card .ic{ width:42px; height:42px; border-radius:12px; background:var(--glass); display:flex; align-items:center; justify-content:center; color:var(--lime); flex-shrink:0; }
+.status-pill{ font-size:.68rem; font-weight:700; padding:3px 10px; border-radius:99px; text-transform:uppercase; }
+.status-open{ background:rgba(47,169,106,.18); color:var(--green-light); }
+.status-closed{ background:rgba(224,106,90,.18); color:#F19587; }
+
+.hotspot{ border-radius:var(--radius-md); padding:16px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; }
+.hotspot.red{ border-left:4px solid var(--red); }
+.hotspot.amber{ border-left:4px solid var(--amber); }
+.hotspot.green{ border-left:4px solid var(--green); }
+.live-bar{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin:10px 0 14px; }
+.live-status{ color:var(--cream-dim); font-size:.76rem; line-height:1.35; }
+.live-status strong{ color:var(--lime); }
+.live-list{ display:grid; gap:10px; }
+.live-empty{ color:var(--cream-dim); font-size:.84rem; text-align:center; padding:20px 10px; }
+.link-btn{ color:var(--lime); font-size:.78rem; text-decoration:underline; }
+.alert-link{ color:var(--cream); }
+.alert-link:hover{ color:var(--lime); }
+.location-note{ font-size:.75rem; color:var(--cream-dim); margin-top:8px; }
+.location-card{ padding:16px; margin-bottom:12px; }
+.location-card .location-map{
+  width:100%; height:190px; border:0; border-radius:var(--radius-md); margin-top:12px;
+  background:var(--glass);
+}
+.location-coordinates{ font-family:var(--ff-mono); font-size:.68rem; color:var(--cream-dim); }
+.demo-empty{ border-color:rgba(224,138,62,.35); background:rgba(224,138,62,.08); }
+
+/* ===== Bottom nav ===== */
+.bottom-nav{
+  position:fixed; bottom:14px; left:50%; transform:translateX(-50%);
+  width:calc(100% - 36px); max-width:484px; z-index:50;
+  display:flex; justify-content:space-around; align-items:center;
+  padding:10px 6px; border-radius:24px;
+  background:rgba(18,61,40,0.72); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+  border:1px solid var(--glass-brd); box-shadow:var(--shadow-soft);
+}
+[data-theme="light"] .bottom-nav{ background:rgba(255,255,255,0.82); }
+.nav-item{ display:flex; flex-direction:column; align-items:center; gap:3px; color:var(--cream-dim); font-size:.62rem; font-weight:600; padding:6px 10px; border-radius:14px; }
+.nav-item i{ font-size:1.05rem; }
+.nav-item.active{ color:var(--lime); background:rgba(169,227,75,.1); }
+
+/* ===== Toggle switch ===== */
+.switch{ position:relative; width:50px; height:28px; }
+.switch input{ opacity:0; width:0; height:0; }
+.slider{ position:absolute; inset:0; background:var(--glass-brd); border-radius:99px; cursor:pointer; transition:.3s; }
+.slider::before{ content:''; position:absolute; height:20px; width:20px; left:4px; top:4px; background:var(--cream); border-radius:50%; transition:.3s; }
+input:checked + .slider{ background:var(--green); }
+input:checked + .slider::before{ transform:translateX(22px); background:#0B2E1F; }
+
+/* ===== Mic button ===== */
+.mic-btn{
+  width:90px; height:90px; border-radius:50%; margin:0 auto;
+  background:linear-gradient(135deg,var(--green),var(--lime)); border:none;
+  display:flex; align-items:center; justify-content:center; font-size:2rem; color:#0B2E1F;
+  box-shadow:0 0 0 0 rgba(47,169,106,.6);
+}
+.mic-btn.listening{ animation:micPulse 1.4s ease-in-out infinite; }
+@keyframes micPulse{ 0%{ box-shadow:0 0 0 0 rgba(47,169,106,.6);} 70%{ box-shadow:0 0 0 22px rgba(47,169,106,0);} 100%{ box-shadow:0 0 0 0 rgba(47,169,106,0);} }
+
+/* small helpers */
+.badge-soft{ background:var(--glass); border:1px solid var(--glass-brd); font-weight:600; }
+.divider{ height:1px; background:var(--glass-brd); margin:18px 0; }
+.stat-strip{ display:flex; justify-content:space-between; gap:10px; }
+.stat-strip .stat{ flex:1; text-align:center; padding:12px 6px; }
+.stat-strip .stat b{ display:block; font-family:var(--ff-mono); font-size:1.1rem; color:var(--lime); }
+.stat-strip .stat span{ font-size:.66rem; color:var(--cream-dim); text-transform:uppercase; letter-spacing:.04em; }
+
+.lang-chip{ padding:8px 14px; border-radius:99px; border:1px solid var(--glass-brd); font-size:.8rem; font-weight:600; }
+.lang-chip.active{ background:var(--green); color:#0B2E1F; border-color:var(--green); }
+
+@media (max-width:360px){
+  .dash-grid{ gap:10px; }
+  .weather-hero .temp{ font-size:2.3rem; }
+}
+</style>
+</head>
+<body data-theme="dark">
+
+<!-- ================= SPLASH SCREEN ================= -->
+<div id="splash">
+  <div class="ring-scan"><i class="fa-solid fa-seedling"></i></div>
+  <h1>CropCare <span style="color:var(--lime);">AI</span></h1>
+  <p>Scanning fields for you…</p>
+  <div class="splash-bar"></div>
+</div>
+
+<div class="app">
+
+  <!-- ================= TOP BAR (hidden on splash/login) ================= -->
+  <div class="topbar" id="topbar" style="display:none;">
+    <div class="brand"><i class="fa-solid fa-seedling"></i><span>CropCare AI</span></div>
+    <div class="d-flex gap-2">
+      <button class="icon-btn" onclick="goPage('notifications')" aria-label="Notifications"><i class="fa-solid fa-bell"></i></button>
+      <button class="icon-btn" onclick="goPage('settings')" aria-label="Settings"><i class="fa-solid fa-gear"></i></button>
+    </div>
+  </div>
+
+  <!-- ================= LOGIN PAGE ================= -->
+  <div class="page" id="page-login">
+    <div class="login-hero"><i class="fa-solid fa-leaf"></i></div>
+    <h2 class="text-center mb-1" style="font-weight:800;">Welcome, Farmer 🌾</h2>
+    <p class="text-center mb-4" style="color:var(--cream-dim); font-size:.88rem;">Sign in to track your crops and get AI guidance in your language.</p>
+
+    <div class="mb-3">
+      <label class="form-label">Farmer Name</label>
+      <input type="text" class="form-control" id="loginName" placeholder="e.g. Ramesh Patil">
+    </div>
+    <div class="mb-4">
+      <label class="form-label">Mobile Number</label>
+      <input type="tel" class="form-control" id="loginMobile" placeholder="10-digit mobile number" maxlength="10">
+    </div>
+    <button class="btn btn-leaf w-100 mb-3" onclick="doLogin()"><i class="fa-solid fa-arrow-right-to-bracket me-2"></i>Login</button>
+    <button class="btn btn-ghost w-100" onclick="doGuest()"><i class="fa-regular fa-user me-2"></i>Continue as Guest</button>
+
+    <div class="demo-note mt-4"><i class="fa-solid fa-circle-info mt-1"></i><span>Demo login — no OTP is sent. Your name is saved locally on this device via <code>localStorage</code> so real auth (Firebase/OTP) can be dropped in later.</span></div>
+  </div>
+
+  <!-- ================= HOME DASHBOARD ================= -->
+  <div class="page" id="page-home">
+    <div class="eyebrow" id="dateStrip">Today</div>
+    <div class="greeting">Namaste, <span id="farmerName">Farmer</span> 👋</div>
+    <div class="subgreet">Your fields, at a glance.</div>
+
+    <div class="glass p-3 mb-2">
+      <div class="stat-strip">
+        <div class="stat"><b id="statScans">0</b><span>Scans</span></div>
+        <div class="stat"><b id="statWeather">—</b><span>Weather</span></div>
+        <div class="stat"><b id="statAlerts">—</b><span>Alerts</span></div>
+      </div>
+    </div>
+
+    <div class="dash-grid">
+      <div class="dash-card card-soft" onclick="goPage('scan')">
+        <div class="ic"><i class="fa-solid fa-camera"></i></div>
+        <div><div class="lbl">Scan Crop</div><div class="sub">AI disease detection</div></div>
+      </div>
+      <div class="dash-card card-soft" onclick="goPage('assistant')">
+        <div class="ic"><i class="fa-solid fa-robot"></i></div>
+        <div><div class="lbl">AI Assistant</div><div class="sub">Ask a farming question</div></div>
+      </div>
+      <div class="dash-card card-soft" onclick="goPage('weather')">
+        <div class="ic"><i class="fa-solid fa-cloud-sun-rain"></i></div>
+        <div><div class="lbl">Weather</div><div class="sub">Today's outlook</div></div>
+      </div>
+      <div class="dash-card card-soft" onclick="goPage('history')">
+        <div class="ic"><i class="fa-solid fa-chart-simple"></i></div>
+        <div><div class="lbl">Crop History</div><div class="sub">Past scans</div></div>
+      </div>
+      <div class="dash-card card-soft" onclick="goPage('centres')">
+        <div class="ic"><i class="fa-solid fa-location-dot"></i></div>
+        <div><div class="lbl">Agri Centres</div><div class="sub">Nearby help</div></div>
+      </div>
+      <div class="dash-card card-soft" onclick="goPage('fertilizer')">
+        <div class="ic"><i class="fa-solid fa-flask"></i></div>
+        <div><div class="lbl">Fertilizer Calc</div><div class="sub">Quantity & cost</div></div>
+      </div>
+      <div class="dash-card card-soft" onclick="goPage('outbreak')">
+        <div class="ic"><i class="fa-solid fa-triangle-exclamation"></i></div>
+        <div><div class="lbl">Disease Alerts</div><div class="sub">Outbreak map</div></div>
+      </div>
+      <div class="dash-card card-soft" onclick="goPage('recommend')">
+        <div class="ic"><i class="fa-solid fa-wheat-awn"></i></div>
+        <div><div class="lbl">Crop Suggest</div><div class="sub">Best crop for you</div></div>
+      </div>
+      <div class="dash-card card-soft wide" onclick="startVoice()">
+        <div class="ic"><i class="fa-solid fa-microphone"></i></div>
+        <div><div class="lbl">Voice Assistant</div><div class="sub">Tap and speak your question</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SCAN / DETECTION ================= -->
+  <div class="page" id="page-scan">
+    <div class="sec-head"><button class="back" onclick="goPage('home')"><i class="fa-solid fa-arrow-left"></i></button>
+      <div><h2>Scan Crop</h2><div class="sub">Upload or capture a leaf photo</div></div>
+    </div>
+
+    <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+      <i class="fa-solid fa-cloud-arrow-up"></i>
+      <div style="font-weight:700;">Tap to upload image</div>
+      <div style="font-size:.78rem; color:var(--cream-dim); margin-top:4px;">JPG or PNG · or use camera below</div>
+    </div>
+    <input type="file" id="fileInput" accept="image/*" style="display:none;" onchange="handleFile(event)">
+
+    <div class="d-flex gap-2 mt-3">
+      <button class="btn btn-ghost flex-fill" onclick="document.getElementById('cameraInput').click()"><i class="fa-solid fa-camera me-2"></i>Capture</button>
+      <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none;" onchange="handleFile(event)">
+      <button class="btn btn-ghost flex-fill" onclick="resetScan()"><i class="fa-solid fa-rotate-left me-2"></i>Reset</button>
+    </div>
+
+    <div id="previewWrap">
+      <div class="scan-overlay" id="scanOverlay">
+        <img id="previewImg" alt="Selected crop leaf preview">
+      </div>
+      <button class="btn btn-leaf w-100 mt-3" id="detectBtn" onclick="runDetection()"><i class="fa-solid fa-magnifying-glass me-2"></i>Detect Disease</button>
+    </div>
+
+    <div class="demo-note mt-4">
+      <i class="fa-solid fa-circle-info mt-1"></i>
+      <span><b>Live image analysis</b> is available when online. If the service is unavailable, the built-in demo result is used as a fallback.</span>
+    </div>
+  </div>
+
+  <!-- ================= DISEASE REPORT ================= -->
+  <div class="page" id="page-report">
+    <div class="sec-head"><button class="back" onclick="goPage('scan')"><i class="fa-solid fa-arrow-left"></i></button>
+      <div><h2>Disease Report</h2><div class="sub">AI diagnosis result</div></div>
+    </div>
+
+    <div class="card-soft p-4 text-center mb-3">
+      <div class="health-ring">
+        <svg width="120" height="120">
+          <circle cx="60" cy="60" r="52" stroke="var(--glass-brd)" stroke-width="10" fill="none"/>
+          <circle id="ringProgress" cx="60" cy="60" r="52" stroke="url(#grad)" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="327" stroke-dashoffset="327"/>
+          <defs><linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#2FA96A"/><stop offset="100%" stop-color="#A9E34B"/>
+          </linearGradient></defs>
+        </svg>
+        <div class="pct"><b id="confVal">97%</b><small>CONFIDENCE</small></div>
+      </div>
+      <h3 class="mt-3 mb-0" id="reportDisease">Early Blight</h3>
+      <div style="color:var(--cream-dim); font-size:.85rem;" id="reportCrop">Crop: Tomato</div>
+      <span class="tag tag-high mt-2" id="reportSeverity"><i class="fa-solid fa-triangle-exclamation"></i> High Severity</span>
+    </div>
+
+    <div class="card-soft p-3">
+       <div class="report-row"><div class="ic"><i class="fa-solid fa-eye"></i></div><div><h4>Symptoms</h4><p id="reportSymptoms">Dark concentric rings on lower leaves, yellowing around spots, and premature leaf drop starting near the soil line.</p></div></div>
+       <div class="report-row"><div class="ic"><i class="fa-solid fa-virus"></i></div><div><h4>Cause</h4><p id="reportCause">Fungal pathogen <i>Alternaria solani</i>, thriving in warm, humid conditions with prolonged leaf wetness.</p></div></div>
+       <div class="report-row"><div class="ic"><i class="fa-solid fa-pump-soap"></i></div><div><h4>Treatment</h4><p id="reportTreatment">Remove and destroy infected leaves. Improve airflow by spacing plants and avoid overhead watering.</p></div></div>
+       <div class="report-row"><div class="ic"><i class="fa-solid fa-leaf"></i></div><div><h4>Organic Solution</h4><p id="reportOrganic">Spray neem oil solution (5ml/litre) every 7 days, or a diluted copper-based organic fungicide.</p></div></div>
+       <div class="report-row"><div class="ic"><i class="fa-solid fa-flask-vial"></i></div><div><h4>Chemical Solution</h4><p id="reportChemical">Apply Chlorothalonil or Mancozeb fungicide as per label dosage, repeating every 10–14 days.</p></div></div>
+       <div class="report-row"><div class="ic"><i class="fa-solid fa-shield"></i></div><div><h4>Prevention Tips</h4><p id="reportPrevention">Rotate crops yearly, mulch the soil, water at the base, and choose resistant tomato varieties next season.</p></div></div>
+       <div class="report-row"><div class="ic"><i class="fa-solid fa-heart-pulse"></i></div><div><h4>Recovery Advice</h4><p id="reportRecovery">With prompt treatment, plants typically recover within 2–3 weeks. Monitor new growth for reinfection.</p></div></div>
+    </div>
+
+    <button class="btn btn-leaf w-100 mt-3" onclick="goPage('assistant')"><i class="fa-solid fa-comments me-2"></i>Ask AI Assistant About This</button>
+  </div>
+
+  <!-- ================= AI ASSISTANT (CHATBOT) ================= -->
+  <div class="page" id="page-assistant">
+    <div class="sec-head"><button class="back" onclick="goPage('home')"><i class="fa-solid fa-arrow-left"></i></button>
+      <div><h2>AI Farmer Assistant</h2><div class="sub">Ask anything about your crop</div></div>
+    </div>
+
+    <div class="chat-window" id="chatWindow">
+      <div class="bubble ai">Namaste 🌱 I'm your AI Farmer Assistant. Tell me what you're seeing in your field — for example, "My tomato leaves have yellow spots."</div>
+    </div>
+
+    <div class="chat-input-bar">
+      <input type="text" class="form-control" id="chatInput" placeholder="Type your question..." onkeydown="if(event.key==='Enter') sendChat()">
+      <button class="btn btn-leaf" onclick="sendChat()"><i class="fa-solid fa-paper-plane"></i></button>
+    </div>
+    <div class="demo-note mt-3"><i class="fa-solid fa-circle-info mt-1"></i><span id="assistantStatus">Live assistant replies are available when online. Built-in farming guidance remains as an offline fallback.</span></div>
+  </div>
+
+  <!-- ================= WEATHER ================= -->
+  <div class="page" id="page-weather">
+    <div class="sec-head"><button class="back" onclick="goPage('home')"><i class="fa-solid fa-arrow-left"></i></button>
+      <div><h2>Weather</h2><div class="sub">Local field conditions</div></div>
+    </div>
+
+    <div class="weather-hero">
+      <div>
+        <div id="weatherSummary" style="color:var(--cream-dim); font-size:.82rem;">Today · Live weather</div>
+        <div class="temp" id="weatherTemp">—</div>
+      </div>
+      <i class="fa-solid fa-cloud-sun" style="font-size:3.2rem; color:var(--lime);"></i>
+    </div>
+
+    <div class="weather-grid">
+      <div class="card-soft weather-mini"><i class="fa-solid fa-droplet"></i><div class="v" id="weatherHumidity">—</div><div class="l">Humidity</div></div>
+      <div class="card-soft weather-mini"><i class="fa-solid fa-cloud-rain"></i><div class="v" id="weatherRain">—</div><div class="l">Rain Chance</div></div>
+      <div class="card-soft weather-mini"><i class="fa-solid fa-wind"></i><div class="v" id="weatherWind">—</div><div class="l">Wind</div></div>
+    </div>
+
+    <div class="card-soft p-3 mt-3">
+      <h4 style="font-size:.9rem;"><i class="fa-solid fa-robot me-2" style="color:var(--lime);"></i>AI Advice</h4>
+      <p id="weatherAdvice" style="font-size:.85rem; color:var(--cream-dim); margin:0;">Allow location access to load live field conditions and advice.</p>
+    </div>
+    <div class="live-bar"><span id="weatherLocation" class="live-status">Location not loaded</span><button class="btn btn-ghost" onclick="loadLiveWeather()"><i class="fa-solid fa-location-crosshairs me-1"></i>Refresh</button></div>
+  </div>
+
+  <!-- ================= CROP RECOMMENDATION ================= -->
+  <div class="page" id="page-recommend">
+    <div class="sec-head"><button class="back" onclick="goPage('home')"><i class="fa-solid fa-arrow-left"></i></button>
+      <div><h2>Crop Recommendation</h2><div class="sub">Best crop for your field</div></div>
+    </div>
+
+    <div class="card-soft p-3">
+      <div class="mb-3"><label class="form-label">State</label>
+        <select class="form-select" id="recState">
+          <option>Andhra Pradesh</option><option>Arunachal Pradesh</option><option>Assam</option><option>Bihar</option><option>Chhattisgarh</option><option>Goa</option><option>Gujarat</option><option>Haryana</option><option>Himachal Pradesh</option><option>Jharkhand</option><option>Karnataka</option><option>Kerala</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Manipur</option><option>Meghalaya</option><option>Mizoram</option><option>Nagaland</option><option>Odisha</option><option>Punjab</option><option>Rajasthan</option><option>Sikkim</option><option>Tamil Nadu</option><option>Telangana</option><option>Tripura</option><option>Uttar Pradesh</option><option>Uttarakhand</option><option>West Bengal</option><option>Andaman and Nicobar Islands</option><option>Chandigarh</option><option>Dadra and Nagar Haveli and Daman and Diu</option><option>Delhi</option><option>Jammu and Kashmir</option><option>Ladakh</option><option>Lakshadweep</option><option>Puducherry</option>
+        </select>
+      </div>
+      <div class="mb-3"><label class="form-label">Soil Type</label>
+        <select class="form-select" id="recSoil">
+          <option>Black Soil</option><option>Alluvial Soil</option><option>Red Soil</option><option>Laterite Soil</option><option>Sandy Soil</option>
+        </select>
+      </div>
+      <div class="mb-3"><label class="form-label">Season</label>
+        <select class="form-select" id="recSeason">
+          <option>Kharif (Monsoon)</option><option>Rabi (Winter)</option><option>Zaid (Summer)</option>
+        </select>
+      </div>
+      <button class="btn btn-leaf w-100" onclick="getRecommendation()"><i class="fa-solid fa-wand-magic-sparkles me-2"></i>Get Live Recommendation</button>
+    </div>
+
+    <div id="recResult" style="display:none;" class="card-soft p-3 mt-3">
+      <div class="eyebrow">AI Suggestion</div>
+      <h3 id="recCropName" class="mb-1">—</h3>
+      <p id="recReason" style="color:var(--cream-dim); font-size:.85rem;"></p>
+    </div>
+  </div>
+
+  <!-- ================= FERTILIZER CALCULATOR ================= -->
+  <div class="page" id="page-fertilizer">
+    <div class="sec-head"><button class="back" onclick="goPage('home')"><i class="fa-solid fa-arrow-left"></i></button>
+      <div><h2>Fertilizer Calculator</h2><div class="sub">Quantity, cost & timing</div></div>
+    </div>
+
+    <div class="card-soft p-3">
+      <div class="mb-3"><label class="form-label">Crop</label>
+        <select class="form-select" id="fertCrop">
+          <option value="1.2">Wheat</option><option value="1.5">Rice</option><option value="1.0">Cotton</option><option value="1.8">Sugarcane</option><option value="0.9">Tomato</option>
+        </select>
+      </div>
+      <div class="mb-3"><label class="form-label">Land Size (acres)</label>
+        <input type="number" class="form-control" id="fertLand" placeholder="e.g. 2.5" min="0.1" step="0.1">
+      </div>
+      <button class="btn btn-leaf w-100" onclick="calcFertilizer()"><i class="fa-solid fa-calculator me-2"></i>Calculate</button>
+    </div>
+
+    <div id="fertResult" style="display:none;" class="mt-3">
+      <div class="card-soft p-3 mb-2 d-flex justify-content-between align-items-center">
+        <span style="color:var(--cream-dim); font-size:.85rem;">Fertilizer Needed</span>
+        <b class="mono" id="fertQty">—</b>
+      </div>
+      <div class="card-soft p-3 mb-2 d-flex justify-content-between align-items-center">
+        <span style="color:var(--cream-dim); font-size:.85rem;">Estimated Cost</span>
+        <b class="mono" id="fertCost">—</b>
+      </div>
+      <div class="card-soft p-3 d-flex justify-content-between align-items-center">
+        <span style="color:var(--cream-dim); font-size:.85rem;">Application Timing</span>
+        <b style="font-size:.82rem; text-align:right;" id="fertTiming">—</b>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= CROP HISTORY ================= -->
+  <div class="page" id="page-history">
+    <div class="sec-head"><button class="back" onclick="goPage('home')"><i class="fa-solid fa-arrow-left"></i></button>
+      <div><h2>Crop History</h2><div class="sub">Your previous scans</div></div>
+    </div>
+    <div id="historyList"></div>
+    <div id="historyEmpty" class="card-soft p-4 text-center" style="display:none;">
+      <i class="fa-solid fa-seedling mb-2" style="font-size:1.8rem; color:var(--green-light);"></i>
+      <p style="color:var(--cream-dim); font-size:.85rem; margin:0;">No scans yet. Run a Scan Crop detection to build your history.</p>
+    </div>
+  </div>
+
+  <!-- ================= NEARBY AGRI CENTRES ================= -->
+  <div class="page" id="page-centres">
+    <div class="sec-head"><button class="back" onclick="goPage('home')"><i class="fa-solid fa-arrow-left"></i></button>
+      <div><h2>Nearby Agriculture Centres</h2><div class="sub">Get expert help in person</div></div>
+    </div>
+
+    <div class="live-bar"><span id="centreStatus" class="live-status">Using your device location to find nearby support.</span><button class="btn btn-ghost" onclick="loadNearbyCentres()"><i class="fa-solid fa-location-crosshairs me-1"></i>Find nearby</button></div>
+    <div id="centreList" class="live-list"><div class="live-empty">Tap “Find nearby” to show your live location and search nearby agriculture support.</div></div>
+    <div class="location-note"><i class="fa-solid fa-circle-info me-1"></i>Your GPS location is shown even when no centre is found. Government offices appear first when they are tagged in the live map data.</div>
+  </div>
+
+  <!-- ================= DISEASE OUTBREAK MAP ================= -->
+  <div class="page" id="page-outbreak">
+    <div class="sec-head"><button class="back" onclick="goPage('home')"><i class="fa-solid fa-arrow-left"></i></button>
+      <div><h2>Disease Outbreak Map</h2><div class="sub">Risk hotspots near you</div></div>
+    </div>
+
+    <div class="card-soft p-3 mb-3">
+      <div class="mb-3"><label class="form-label">State</label><select class="form-select" id="alertState"><option value="">All India</option><option>Andhra Pradesh</option><option>Assam</option><option>Bihar</option><option>Gujarat</option><option>Haryana</option><option>Karnataka</option><option>Kerala</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Odisha</option><option>Punjab</option><option>Rajasthan</option><option>Tamil Nadu</option><option>Telangana</option><option>Uttar Pradesh</option><option>West Bengal</option></select></div>
+      <div class="mb-3"><label class="form-label">District (optional)</label><input class="form-control" id="alertDistrict" placeholder="e.g. Nashik"></div>
+      <button class="btn btn-leaf w-100" onclick="loadDiseaseAlerts()"><i class="fa-solid fa-arrows-rotate me-2"></i>Refresh Live Alerts</button>
+    </div>
+    <div id="alertList" class="live-list"><div class="live-empty">Choose a location and refresh to load current public reports.</div></div>
+    <div class="location-note"><i class="fa-solid fa-circle-info me-1"></i>Alerts are current public news reports, not an official outbreak registry. Verify serious reports with your district agriculture office.</div>
+  </div>
+
+  <!-- ================= NOTIFICATIONS ================= -->
+  <div class="page" id="page-notifications">
+    <div class="sec-head"><button class="back" onclick="goPage('home')"><i class="fa-solid fa-arrow-left"></i></button>
+      <div><h2>Notifications</h2><div class="sub">Reminders & alerts</div></div>
+    </div>
+    <div class="live-bar"><span id="notificationStatus" class="live-status">Notifications update from live weather and disease reports.</span><button class="btn btn-ghost" onclick="refreshNotifications()"><i class="fa-solid fa-arrows-rotate me-1"></i>Refresh</button></div>
+    <div id="notificationList" class="live-list"><div class="live-empty">Refresh to load current field notifications.</div></div>
+  </div>
+
+  <!-- ================= SETTINGS ================= -->
+  <div class="page" id="page-settings">
+    <div class="sec-head"><button class="back" onclick="goPage('home')"><i class="fa-solid fa-arrow-left"></i></button>
+      <div><h2>Settings</h2><div class="sub">Appearance & language</div></div>
+    </div>
+
+    <div class="card-soft p-3 mb-3 d-flex justify-content-between align-items-center">
+      <div><b>Dark Mode</b><div style="font-size:.78rem; color:var(--cream-dim);">Easier on the eyes in the field</div></div>
+      <label class="switch"><input type="checkbox" id="themeToggle" checked onchange="toggleTheme()"><span class="slider"></span></label>
+    </div>
+
+    <div class="card-soft p-3 mb-3">
+      <b class="d-block mb-2">Language</b>
+      <div class="d-flex gap-2 flex-wrap">
+        <button class="lang-chip active" data-lang="en" onclick="setLanguage('en')">English</button>
+        <button class="lang-chip" data-lang="hi" onclick="setLanguage('hi')">हिंदी</button>
+        <button class="lang-chip" data-lang="mr" onclick="setLanguage('mr')">मराठी</button>
+      </div>
+    </div>
+
+    <button class="btn btn-ghost w-100 mb-2" onclick="goPage('about')"><i class="fa-solid fa-circle-info me-2"></i>About CropCare AI</button>
+    <button class="btn btn-ghost w-100 mb-2" onclick="goPage('contact')"><i class="fa-solid fa-envelope me-2"></i>Contact Developer</button>
+    <button class="btn btn-ghost w-100" style="border-color:rgba(224,106,90,.4); color:#F19587;" onclick="logout()"><i class="fa-solid fa-right-from-bracket me-2"></i>Log Out</button>
+  </div>
+
+  <!-- ================= ABOUT ================= -->
+  <div class="page" id="page-about">
+    <div class="sec-head"><button class="back" onclick="goPage('settings')"><i class="fa-solid fa-arrow-left"></i></button>
+      <div><h2>About</h2><div class="sub">Our mission</div></div>
+    </div>
+    <div class="card-soft p-4">
+      <p style="font-size:.88rem; line-height:1.7; color:var(--cream-dim);">
+        <b style="color:var(--cream);">CropCare AI</b> was built to put an AI plant-disease expert in the pocket of every farmer, especially in regions where agronomists are scarce and crop loss from disease can be devastating to a family's income.
+      </p>
+      <p style="font-size:.88rem; line-height:1.7; color:var(--cream-dim);">
+        <b style="color:var(--cream);">Our mission</b> is to make accurate, fast, and free crop health guidance available to anyone with a phone camera — no internet-heavy app, no login required to try it.
+      </p>
+      <p style="font-size:.88rem; line-height:1.7; color:var(--cream-dim);">
+        <b style="color:var(--cream);">Future scope</b> includes stronger vision analysis, offline detection, live mandi price feeds, and a farmer community board for peer advice.
+      </p>
+    </div>
+  </div>
+
+  <!-- ================= CONTACT ================= -->
+  <div class="page" id="page-contact">
+    <div class="sec-head"><button class="back" onclick="goPage('settings')"><i class="fa-solid fa-arrow-left"></i></button>
+      <div><h2>Contact</h2><div class="sub">Get in touch</div></div>
+    </div>
+    <div class="card-soft p-4 text-center">
+      <div class="ic mx-auto mb-3" style="width:56px; height:56px; border-radius:16px; display:flex; align-items:center; justify-content:center; background:var(--glass);"><i class="fa-solid fa-user" style="font-size:1.4rem; color:var(--lime);"></i></div>
+       <h4 class="mb-1">CropCare AI Developer</h4>
+       <p style="color:var(--cream-dim); font-size:.85rem;">For questions, feedback, or support</p>
+       <a href="mailto:surveparas484@gmail.com" style="color:var(--lime); font-size:.85rem; overflow-wrap:anywhere;">surveparas484@gmail.com</a>
+      <div class="d-flex justify-content-center gap-3 mt-3">
+         <a href="mailto:surveparas484@gmail.com" class="icon-btn" aria-label="Email CropCare AI developer"><i class="fa-solid fa-envelope"></i></a>
+        <a href="#" class="icon-btn"><i class="fa-brands fa-github"></i></a>
+        <a href="#" class="icon-btn"><i class="fa-brands fa-linkedin-in"></i></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= VOICE ASSISTANT ================= -->
+  <div class="page" id="page-voice">
+    <div class="sec-head"><button class="back" onclick="goPage('home')"><i class="fa-solid fa-arrow-left"></i></button>
+      <div><h2>Voice Assistant</h2><div class="sub">Speak your question</div></div>
+    </div>
+    <div class="card-soft p-4 text-center">
+      <button class="mic-btn" id="micBtn" onclick="startVoice()"><i class="fa-solid fa-microphone"></i></button>
+      <p class="mt-4 mb-0" id="voiceStatus" style="color:var(--cream-dim); font-size:.88rem;">Tap the mic and speak in English</p>
+      <div class="divider"></div>
+      <p class="mono mb-0" id="voiceTranscript" style="min-height:24px; font-size:.9rem;"></p>
+    </div>
+  </div>
+
+  <!-- ================= BOTTOM NAV ================= -->
+  <div class="bottom-nav" id="bottomNav" style="display:none;">
+    <div class="nav-item active" data-nav="home" onclick="goPage('home')"><i class="fa-solid fa-house"></i>Home</div>
+    <div class="nav-item" data-nav="scan" onclick="goPage('scan')"><i class="fa-solid fa-camera"></i>Scan</div>
+    <div class="nav-item" data-nav="assistant" onclick="goPage('assistant')"><i class="fa-solid fa-robot"></i>Assistant</div>
+    <div class="nav-item" data-nav="history" onclick="goPage('history')"><i class="fa-solid fa-chart-simple"></i>History</div>
+    <div class="nav-item" data-nav="settings" onclick="goPage('settings')"><i class="fa-solid fa-gear"></i>Settings</div>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================
+   CROPCARE AI — APPLICATION LOGIC
+   Single-file vanilla JS frontend. Uses Vercel API routes for live services
+   and localStorage for login, crop history, theme, and language preference.
+   ============================================================ */
+
+/* ---------- Splash screen ---------- */
+let appBooted = false;
+function bootApp(){
+  if(appBooted) return;
+  appBooted = true;
+  const splash = document.getElementById('splash');
+  if(splash) splash.style.display = 'none';
+  initApp();
+}
+// Start after the document is ready instead of waiting for third-party CDN assets.
+document.addEventListener('DOMContentLoaded', bootApp, { once:true });
+window.addEventListener('load', bootApp, { once:true });
+
+/* ---------- Live API helpers ---------- */
+let aiEnabled = false;
+let currentImageMime = 'image/jpeg';
+let lastWeather = null;
+let lastAlerts = [];
+
+async function apiJson(url, options){
+  const response = await fetch(url, options);
+  const payload = await response.json().catch(() => ({}));
+  if(!response.ok || payload.ok === false) throw new Error(payload.error || 'Live service unavailable');
+  return payload;
+}
+function escapeHtml(value){
+  return String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+}
+function getLocation(){
+  return new Promise((resolve, reject) => {
+    if(!navigator.geolocation){ reject(new Error('Location is not supported by this browser.')); return; }
+    navigator.geolocation.getCurrentPosition(
+      position => resolve(position.coords),
+      error => reject(new Error(error.code === 1 ? 'Location permission was denied.' : 'Could not determine your location.')),
+      { enableHighAccuracy:false, timeout:12000, maximumAge:300000 }
+    );
+  });
+}
+
+/* ---------- App init / routing ---------- */
+function initApp(){
+  const savedTheme = localStorage.getItem('cc_theme') || 'dark';
+  document.body.setAttribute('data-theme', savedTheme);
+  document.getElementById('themeToggle').checked = savedTheme === 'dark';
+
+  const savedLang = localStorage.getItem('cc_lang') || 'en';
+  setLanguage(savedLang, true);
+
+  const user = localStorage.getItem('cc_user');
+  if(user){
+    document.getElementById('farmerName').textContent = JSON.parse(user).name || 'Farmer';
+    showApp();
+    goPage('home');
+  } else {
+    showLoginOnly();
+  }
+  renderHistory();
+  document.getElementById('dateStrip').textContent = new Date().toLocaleDateString('en-IN', { weekday:'long', day:'numeric', month:'long' });
+  apiJson('/api/config').then(config => {
+    aiEnabled = !!config.aiEnabled;
+    document.getElementById('assistantStatus').textContent = aiEnabled
+      ? 'Live assistant replies are available when online. Built-in farming guidance remains as an offline fallback.'
+      : 'Built-in farming guidance is active while live services are unavailable.';
+  }).catch(() => {});
+}
+
+function showLoginOnly(){
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-login').classList.add('active');
+  document.getElementById('topbar').style.display = 'none';
+  document.getElementById('bottomNav').style.display = 'none';
+}
+function showApp(){
+  document.getElementById('topbar').style.display = 'flex';
+  document.getElementById('bottomNav').style.display = 'flex';
+}
+
+function goPage(name){
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const target = document.getElementById('page-' + name);
+  if(target) target.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.nav === name));
+  window.scrollTo({top:0, behavior:'smooth'});
+  if(name === 'weather') loadLiveWeather();
+  if(name === 'centres') loadNearbyCentres();
+  if(name === 'outbreak') loadDiseaseAlerts();
+  if(name === 'notifications') refreshNotifications();
+}
+
+/* ---------- Login ---------- */
+function doLogin(){
+  const name = document.getElementById('loginName').value.trim();
+  const mobile = document.getElementById('loginMobile').value.trim();
+  if(!name || mobile.length !== 10){
+    alert('Please enter your name and a valid 10-digit mobile number.');
+    return;
+  }
+  localStorage.setItem('cc_user', JSON.stringify({ name, mobile }));
+  document.getElementById('farmerName').textContent = name;
+  showApp();
+  goPage('home');
+}
+function doGuest(){
+  localStorage.setItem('cc_user', JSON.stringify({ name:'Guest' }));
+  document.getElementById('farmerName').textContent = 'Guest';
+  showApp();
+  goPage('home');
+}
+function logout(){
+  localStorage.removeItem('cc_user');
+  location.reload();
+}
+
+/* ---------- Theme ---------- */
+function toggleTheme(){
+  const isDark = document.getElementById('themeToggle').checked;
+  const theme = isDark ? 'dark' : 'light';
+  document.body.setAttribute('data-theme', theme);
+  localStorage.setItem('cc_theme', theme);
+}
+
+/* ---------- Language (demo translation) ---------- */
+const translations = {
+  en: { greet:'Namaste', scan:'Scan Crop', assistant:'AI Assistant' },
+  hi: { greet:'नमस्ते', scan:'फसल स्कैन करें', assistant:'एआई सहायक' },
+  mr: { greet:'नमस्कार', scan:'पीक स्कॅन करा', assistant:'एआय सहाय्यक' }
+};
+function setLanguage(lang, silent){
+  localStorage.setItem('cc_lang', lang);
+  document.querySelectorAll('.lang-chip').forEach(c => c.classList.toggle('active', c.dataset.lang === lang));
+  const t = translations[lang] || translations.en;
+  // Demo: swap a few key labels to show the mechanism working end-to-end.
+  const homeGreetEl = document.querySelector('.greeting');
+  if(homeGreetEl){
+    const nameSpan = document.getElementById('farmerName');
+    const nameText = nameSpan ? nameSpan.textContent : 'Farmer';
+    homeGreetEl.innerHTML = t.greet + ', <span id="farmerName">' + nameText + '</span> 👋';
+  }
+  if(!silent) console.log('Language switched to', lang, '— extend the `translations` object to cover more UI strings.');
+}
+
+/* ---------- Scan / Upload ---------- */
+let currentImageData = null;
+function handleFile(evt){
+  const file = evt.target.files[0];
+  if(!file) return;
+  if(!/^image\/(jpeg|png|webp)$/i.test(file.type)){
+    alert('Please choose a JPG, PNG, or WebP image.'); evt.target.value = ''; return;
+  }
+  const reader = new FileReader();
+  reader.onload = e => {
+    const source = new Image();
+    source.onload = () => {
+      const maxSide = 1280;
+      const scale = Math.min(1, maxSide / Math.max(source.width, source.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(source.width * scale));
+      canvas.height = Math.max(1, Math.round(source.height * scale));
+      canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
+      currentImageData = canvas.toDataURL('image/jpeg', 0.82);
+      currentImageMime = 'image/jpeg';
+      document.getElementById('previewImg').src = currentImageData;
+      document.getElementById('previewWrap').style.display = 'block';
+    };
+    source.onerror = () => alert('This image could not be opened. Please choose another image.');
+    source.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function resetScan(){
+  currentImageData = null;
+  document.getElementById('previewWrap').style.display = 'none';
+  document.getElementById('fileInput').value = '';
+  document.getElementById('cameraInput').value = '';
+}
+
+/* Crop image analysis is performed by the protected server-side AI endpoint. */
+async function runDetection(){
+  if(!currentImageData){ alert('Please upload or capture an image first.'); return; }
+  const overlay = document.getElementById('scanOverlay');
+  const btn = document.getElementById('detectBtn');
+  overlay.classList.add('scanning');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>Analyzing…';
+
+  try {
+    let result;
+    if(!aiEnabled) throw new Error('Live AI is not configured');
+    const response = await apiJson('/api/ai', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ mode:'vision', imageData:currentImageData, mimeType:currentImageMime })
+    });
+    result = response.data;
+    result.confidence = Math.max(0, Math.min(100, parseInt(result.confidence, 10) || 0));
+    result.severity = ['High','Medium','Low'].includes(result.severity) ? result.severity : 'Low';
+    saveHistory(result);
+    showReport(result);
+    goPage('report');
+  } catch(error) {
+    console.error('Live crop analysis failed:', error);
+    alert('Crop analysis could not be completed: ' + (error.message || 'Please check your connection and try again.'));
+  } finally {
+    overlay.classList.remove('scanning');
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-magnifying-glass me-2"></i>Detect Disease';
+  }
+}
+
+function showReport(result){
+  document.getElementById('reportDisease').textContent = result.disease;
+  document.getElementById('reportCrop').textContent = 'Crop: ' + result.crop;
+  document.getElementById('confVal').textContent = result.confidence + '%';
+
+  const circumference = 327;
+  const offset = circumference - (circumference * result.confidence / 100);
+  document.getElementById('ringProgress').style.strokeDashoffset = offset;
+
+  const sevEl = document.getElementById('reportSeverity');
+  sevEl.className = 'tag mt-2 ' + (result.severity === 'High' ? 'tag-high' : result.severity === 'Medium' ? 'tag-med' : 'tag-low');
+  sevEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> ' + result.severity + ' Severity';
+  const fields = {
+    reportSymptoms: result.symptoms,
+    reportCause: result.cause,
+    reportTreatment: result.treatment,
+    reportOrganic: result.organicSolution,
+    reportChemical: result.chemicalSolution,
+    reportPrevention: result.prevention,
+    reportRecovery: result.recovery
+  };
+  Object.entries(fields).forEach(([id, value]) => {
+    if(value) document.getElementById(id).textContent = value;
+  });
+}
+
+/* ---------- Crop History (localStorage) ---------- */
+function saveHistory(result){
+  const history = JSON.parse(localStorage.getItem('cc_history') || '[]');
+  history.unshift({ ...result, date: new Date().toLocaleDateString('en-IN', { day:'numeric', month:'short' }) });
+  localStorage.setItem('cc_history', JSON.stringify(history.slice(0, 20)));
+  document.getElementById('statScans').textContent = history.length;
+  renderHistory();
+}
+function renderHistory(){
+  const history = JSON.parse(localStorage.getItem('cc_history') || '[]');
+  const list = document.getElementById('historyList');
+  const empty = document.getElementById('historyEmpty');
+  document.getElementById('statScans').textContent = history.length;
+  if(history.length === 0){ list.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  list.innerHTML = history.map(h => `
+    <div class="list-card card-soft">
+      <div class="ic"><i class="fa-solid fa-leaf"></i></div>
+      <div class="flex-fill">
+        <div class="d-flex justify-content-between"><b>${h.crop}</b><span class="mono" style="font-size:.72rem; color:var(--cream-dim);">${h.date}</span></div>
+        <div style="font-size:.8rem; color:var(--cream-dim);">${h.disease} · ${h.confidence}% confidence</div>
+      </div>
+    </div>`).join('');
+}
+
+/* ---------- AI Chat Assistant ---------- */
+/* Live AI replies use the protected server endpoint; keyword guidance is the offline fallback. */
+function getFallbackAIReply(msg){
+  const m = msg.toLowerCase();
+  if(m.includes('yellow') && m.includes('spot')){
+    return 'Possible disease: <b>Early Blight</b><br><br>Advice: Remove affected leaves, avoid overhead watering, and apply a neem oil spray every 7 days. If it spreads, consider a Mancozeb-based fungicide.';
+  }
+  if(m.includes('wilt')){
+    return 'Wilting can indicate <b>Fusarium Wilt</b> or simple water stress. Check soil moisture first — if the soil is moist but leaves still wilt, isolate the plant and avoid replanting that spot with the same crop next season.';
+  }
+  if(m.includes('fertilizer') || m.includes('nutrient')){
+    return 'For most vegetable crops, a balanced NPK (10:26:26) at planting followed by a nitrogen top-dress 3–4 weeks later works well. Try the Fertilizer Calculator on the home screen for exact quantities.';
+  }
+  if(m.includes('water') || m.includes('irrigat')){
+    return 'Water early morning at the base of the plant rather than overhead — this reduces leaf wetness and fungal risk while improving absorption.';
+  }
+  if(m.includes('rust')){
+    return 'Orange-brown pustules usually mean <b>Leaf Rust</b>. Apply a triazole fungicide and avoid dense planting to improve airflow.';
+  }
+  return "I can help with disease symptoms, fertilizer guidance, irrigation timing, and prevention tips. Could you describe what you're seeing on the leaves, stem, or fruit?";
+}
+async function getAIReply(msg){
+  if(!aiEnabled) return getFallbackAIReply(msg);
+  try {
+    const history = JSON.parse(localStorage.getItem('cc_history') || '[]')[0];
+    const response = await apiJson('/api/ai', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({mode:'chat', message:msg, context:history ? JSON.stringify(history) : 'No recent scan'})
+    });
+    return escapeHtml(response.data.reply).replace(/\n/g, '<br>');
+  } catch(error) {
+    console.warn('Live assistant unavailable; using built-in reply.', error);
+    return getFallbackAIReply(msg);
+  }
+}
+async function sendChat(){
+  const input = document.getElementById('chatInput');
+  const msg = input.value.trim();
+  if(!msg) return;
+  appendBubble(msg, 'user');
+  input.value = '';
+  appendBubble('<i class="fa-solid fa-spinner fa-spin"></i> Thinking…', 'ai');
+  const bubbles = document.querySelectorAll('#chatWindow .bubble.ai');
+  const pending = bubbles[bubbles.length - 1];
+  pending.innerHTML = await getAIReply(msg);
+}
+function appendBubble(text, who){
+  const win = document.getElementById('chatWindow');
+  const div = document.createElement('div');
+  div.className = 'bubble ' + who;
+  div.innerHTML = text;
+  win.appendChild(div);
+  win.scrollTop = win.scrollHeight;
+}
+
+/* ---------- Crop Recommendation (live AI with local fallback) ---------- */
+async function getRecommendation(){
+  const state = document.getElementById('recState').value;
+  const soil = document.getElementById('recSoil').value;
+  const season = document.getElementById('recSeason').value;
+  if(aiEnabled){
+    try {
+      const response = await apiJson('/api/ai', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({mode:'recommend', state, soil, season})
+      });
+      document.getElementById('recCropName').textContent = response.data.crop || '—';
+      document.getElementById('recReason').textContent = response.data.reason || 'No recommendation was returned.';
+      document.getElementById('recResult').style.display = 'block';
+      return;
+    } catch(error) {
+      console.warn('Live crop recommendation unavailable; using built-in table.', error);
+    }
+  }
+  const table = {
+    'Black Soil|Kharif (Monsoon)': ['Cotton', 'Cotton thrives in black soil\'s moisture-retaining clay during monsoon.'],
+    'Black Soil|Rabi (Winter)': ['Wheat', 'Black soil\'s water retention supports wheat through the dry winter months.'],
+    'Alluvial Soil|Kharif (Monsoon)': ['Rice', 'Alluvial soil\'s fertility and water-holding capacity is ideal for paddy.'],
+    'Alluvial Soil|Rabi (Winter)': ['Wheat', 'Nutrient-rich alluvial soil is classic wheat-belt terrain in the Rabi season.'],
+    'Red Soil|Kharif (Monsoon)': ['Groundnut', 'Well-drained red soil suits groundnut during monsoon rains.'],
+    'Laterite Soil|Zaid (Summer)': ['Cashew', 'Laterite soil with good drainage favours cashew plantations.'],
+    'Sandy Soil|Zaid (Summer)': ['Watermelon', 'Sandy soil drains fast, matching watermelon\'s low water-logging tolerance.']
+  };
+  const key = soil + '|' + season;
+  const fallback = ['Millet (Bajra)', 'A hardy, low-water crop that adapts well across most soil types and seasons.'];
+  const [crop, reason] = table[key] || fallback;
+  document.getElementById('recCropName').textContent = crop;
+  document.getElementById('recReason').textContent = reason;
+  document.getElementById('recResult').style.display = 'block';
+}
+
+/* ---------- Live weather, centres, alerts, and notifications ---------- */
+function weatherDescription(code){
+  if(code === 0) return 'Clear sky';
+  if([1,2,3].includes(code)) return 'Partly cloudy';
+  if([45,48].includes(code)) return 'Foggy';
+  if([51,53,55,56,57].includes(code)) return 'Drizzle';
+  if([61,63,65,66,67].includes(code)) return 'Rain';
+  if([71,73,75,77].includes(code)) return 'Snow';
+  if([80,81,82].includes(code)) return 'Rain showers';
+  if([95,96,99].includes(code)) return 'Thunderstorm';
+  return 'Live conditions';
+}
+
+async function loadLiveWeather(){
+  const status = document.getElementById('weatherLocation');
+  status.textContent = 'Finding your location…';
+  try {
+    const coords = await getLocation();
+    const response = await apiJson('/api/weather?lat=' + encodeURIComponent(coords.latitude) + '&lon=' + encodeURIComponent(coords.longitude));
+    lastWeather = response.data;
+    document.getElementById('weatherSummary').textContent = 'Now · ' + weatherDescription(lastWeather.weatherCode);
+    document.getElementById('weatherTemp').textContent = Math.round(lastWeather.temperature) + '°C';
+    document.getElementById('weatherHumidity').textContent = lastWeather.humidity + '%';
+    document.getElementById('weatherRain').textContent = lastWeather.rainChance + '%';
+    document.getElementById('weatherWind').textContent = Math.round(lastWeather.wind) + ' km/h';
+    document.getElementById('statWeather').textContent = Math.round(lastWeather.temperature) + '°C';
+    document.getElementById('weatherAdvice').textContent = lastWeather.humidity >= 75 || lastWeather.rainChance >= 50
+      ? 'Humidity or rain risk is high. Avoid evening irrigation, improve airflow, and inspect leaves for fungal symptoms.'
+      : 'Conditions look comparatively dry. Check soil moisture before irrigating and inspect plants during the cooler morning hours.';
+    status.innerHTML = '<strong>Live</strong> · GPS location · updated ' + (lastWeather.updatedAt || 'now');
+  } catch(error) {
+    status.textContent = error.message + ' Tap Refresh to try again.';
+  }
+}
+
+function distanceKm(lat1, lon1, lat2, lon2){
+  const rad = value => value * Math.PI / 180;
+  const a = Math.sin(rad(lat2-lat1)/2)**2 + Math.cos(rad(lat1))*Math.cos(rad(lat2))*Math.sin(rad(lon2-lon1)/2)**2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function renderLiveLocation(coords){
+  const latitude = Number(coords.latitude);
+  const longitude = Number(coords.longitude);
+  const bbox = [
+    longitude - 0.035,
+    latitude - 0.025,
+    longitude + 0.035,
+    latitude + 0.025
+  ].join(',');
+  const mapLink = 'https://www.openstreetmap.org/?mlat=' + latitude + '&mlon=' + longitude + '#map=15/' + latitude + '/' + longitude;
+  const embedLink = 'https://www.openstreetmap.org/export/embed.html?bbox=' + encodeURIComponent(bbox) + '&layer=mapnik&marker=' + latitude + '%2C' + longitude;
+  return '<div class="location-card card-soft">' +
+    '<div class="d-flex align-items-start gap-3">' +
+      '<div class="ic"><i class="fa-solid fa-location-dot"></i></div>' +
+      '<div class="flex-fill"><b>Your live location</b><div class="location-coordinates mt-1">' + latitude.toFixed(5) + ', ' + longitude.toFixed(5) + '</div>' +
+      '<a class="link-btn d-inline-block mt-2" href="' + mapLink + '" target="_blank" rel="noopener">Open live location in map</a></div>' +
+    '</div>' +
+    '<iframe class="location-map" src="' + embedLink + '" title="Your live location map" loading="lazy"></iframe>' +
+  '</div>';
+}
+
+function renderCentreEmpty(message){
+  return '<div class="demo-note demo-empty">' +
+    '<i class="fa-solid fa-circle-info mt-1"></i>' +
+    '<span><b>Demo empty state:</b> ' + escapeHtml(message || 'Unable to find nearby agriculture centres in the live map data.') +
+    ' Your live location is shown above. Try again later or contact your district agriculture office.</span>' +
+  '</div>';
+}
+
+async function loadNearbyCentres(){
+  const list = document.getElementById('centreList');
+  const status = document.getElementById('centreStatus');
+  status.textContent = 'Finding your location…';
+  try {
+    const coords = await getLocation();
+    list.innerHTML = renderLiveLocation(coords) + '<div class="live-empty"><i class="fa-solid fa-spinner fa-spin"></i> Checking nearby government and agriculture offices…</div>';
+    status.innerHTML = '<strong>Live</strong> · GPS location found · searching within 12 km';
+    try {
+      const response = await apiJson('/api/centres?lat=' + encodeURIComponent(coords.latitude) + '&lon=' + encodeURIComponent(coords.longitude));
+      const centres = response.data || [];
+      const locationMarkup = renderLiveLocation(coords);
+      const centreMarkup = centres.length ? centres.map(centre => {
+        const distance = distanceKm(coords.latitude, coords.longitude, centre.lat, centre.lon).toFixed(1);
+        const phone = centre.phone ? ' · ' + escapeHtml(centre.phone) : '';
+        const address = centre.address ? '<div style="font-size:.75rem;color:var(--cream-dim);">' + escapeHtml(centre.address) + '</div>' : '';
+        const link = 'https://www.openstreetmap.org/?mlat=' + centre.lat + '&mlon=' + centre.lon + '#map=18/' + centre.lat + '/' + centre.lon;
+        const badge = centre.isGovernment ? '<span class="status-pill status-open">Government</span>' : '<span class="status-pill" style="background:var(--glass);color:var(--cream-dim);">Listed</span>';
+        return '<div class="list-card card-soft"><div class="ic"><i class="fa-solid fa-building-columns"></i></div><div class="flex-fill"><div class="d-flex justify-content-between gap-2"><b>' + escapeHtml(centre.name) + '</b><span class="status-pill status-open">' + distance + ' km</span></div><div style="font-size:.78rem;color:var(--cream-dim);">' + badge + ' ' + escapeHtml(centre.type) + phone + '</div>' + address + '<a class="link-btn" href="' + link + '" target="_blank" rel="noopener">Open centre map</a></div></div>';
+      }).join('') : renderCentreEmpty('Unable to find nearby agriculture centres.');
+      list.innerHTML = locationMarkup + centreMarkup;
+      status.innerHTML = centres.length
+        ? '<strong>Live</strong> · GPS location · ' + centres.length + ' nearby listing' + (centres.length === 1 ? '' : 's')
+        : '<strong>Live</strong> · GPS location shown · no nearby centre verified';
+    } catch(error) {
+      list.innerHTML = renderLiveLocation(coords) + renderCentreEmpty('The live centre search is unavailable right now.');
+      status.innerHTML = '<strong>Live</strong> · GPS location shown · centre search unavailable';
+    }
+  } catch(error) {
+    list.innerHTML = '<div class="demo-note demo-empty"><i class="fa-solid fa-location-crosshairs mt-1"></i><span><b>Live location unavailable:</b> ' + escapeHtml(error.message) + ' Tap Find nearby to try again.</span></div>';
+    status.textContent = error.message + ' Tap Find nearby to try again.';
+  }
+}
+
+async function loadDiseaseAlerts(){
+  const list = document.getElementById('alertList');
+  const state = document.getElementById('alertState').value;
+  const district = document.getElementById('alertDistrict').value.trim();
+  list.innerHTML = '<div class="live-empty"><i class="fa-solid fa-spinner fa-spin"></i> Loading public reports…</div>';
+  try {
+    const query = '?state=' + encodeURIComponent(state) + '&district=' + encodeURIComponent(district);
+    const response = await apiJson('/api/alerts' + query);
+    lastAlerts = response.data || [];
+    document.getElementById('statAlerts').textContent = lastAlerts.length;
+    list.innerHTML = lastAlerts.length ? lastAlerts.map((alert, index) => '<div class="hotspot card-soft ' + (index === 0 ? 'red' : 'amber') + '"><div><a class="alert-link" href="' + escapeHtml(alert.link) + '" target="_blank" rel="noopener"><b>' + escapeHtml(alert.title) + '</b></a><div style="font-size:.78rem;color:var(--cream-dim);">' + escapeHtml(alert.source) + ' · ' + escapeHtml(alert.published) + '</div></div><span class="tag ' + (index === 0 ? 'tag-high' : 'tag-med') + '">' + (index === 0 ? 'Review' : 'Report') + '</span></div>').join('') : '<div class="live-empty">No recent public reports matched this location.</div>';
+  } catch(error) {
+    list.innerHTML = '<div class="live-empty">' + escapeHtml(error.message) + '</div>';
+  }
+}
+
+async function refreshNotifications(){
+  const list = document.getElementById('notificationList');
+  const status = document.getElementById('notificationStatus');
+  list.innerHTML = '<div class="live-empty"><i class="fa-solid fa-spinner fa-spin"></i> Refreshing notifications…</div>';
+  const cards = [];
+  try {
+    const coords = await getLocation();
+    const weatherResponse = await apiJson('/api/weather?lat=' + encodeURIComponent(coords.latitude) + '&lon=' + encodeURIComponent(coords.longitude));
+    lastWeather = weatherResponse.data;
+    document.getElementById('statWeather').textContent = Math.round(lastWeather.temperature) + '°C';
+    if(lastWeather.rainChance >= 50) cards.push(['fa-cloud-rain','Rain risk','Rain chance is ' + lastWeather.rainChance + '%. Check drainage and delay irrigation if soil is wet.']);
+    if(lastWeather.humidity >= 75) cards.push(['fa-triangle-exclamation','Disease risk','Humidity is ' + lastWeather.humidity + '%, which can favour fungal disease. Inspect leaves today.']);
+    const alertResponse = await apiJson('/api/alerts');
+    lastAlerts = alertResponse.data || [];
+    document.getElementById('statAlerts').textContent = lastAlerts.length;
+    if(lastAlerts.length) cards.push(['fa-newspaper','Public disease reports',lastAlerts.length + ' recent crop-health report(s) are available in Disease Alerts.']);
+    if(!cards.length) cards.push(['fa-seedling','Field check','No high-priority live weather or public disease alert was found. Keep monitoring your crop.']);
+    list.innerHTML = cards.map(card => '<div class="list-card card-soft"><div class="ic"><i class="fa-solid ' + card[0] + '"></i></div><div><b>' + escapeHtml(card[1]) + '</b><div style="font-size:.78rem;color:var(--cream-dim);">' + escapeHtml(card[2]) + '</div></div></div>').join('');
+    status.innerHTML = '<strong>Live</strong> · weather and public reports refreshed now';
+  } catch(error) {
+    list.innerHTML = '<div class="live-empty">' + escapeHtml(error.message) + '</div>';
+    status.textContent = 'Could not refresh live notifications.';
+  }
+}
+
+/* ---------- Fertilizer Calculator (demo formulas) ---------- */
+function calcFertilizer(){
+  const factor = parseFloat(document.getElementById('fertCrop').value);
+  const land = parseFloat(document.getElementById('fertLand').value);
+  if(!land || land <= 0){ alert('Please enter a valid land size.'); return; }
+  const qtyKg = (factor * land * 50).toFixed(1); // demo formula: base 50kg/acre scaled by crop factor
+  const cost = (qtyKg * 28).toFixed(0); // demo: ₹28 per kg blended NPK
+  document.getElementById('fertQty').textContent = qtyKg + ' kg';
+  document.getElementById('fertCost').textContent = '₹' + Number(cost).toLocaleString('en-IN');
+  document.getElementById('fertTiming').textContent = 'Split: 50% at sowing, 30% at 30 days, 20% at flowering';
+  document.getElementById('fertResult').style.display = 'block';
+}
+
+/* ---------- Voice Assistant (Web Speech API) ---------- */
+function startVoice(){
+  goPage('voice');
+  const statusEl = document.getElementById('voiceStatus');
+  const transcriptEl = document.getElementById('voiceTranscript');
+  const micBtn = document.getElementById('micBtn');
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if(!SpeechRecognition){
+    statusEl.textContent = 'Voice input is not supported in this browser. Try Chrome on Android or desktop.';
+    return;
+  }
+  const recognition = new SpeechRecognition();
+  recognition.lang = 'en-IN';
+  recognition.interimResults = false;
+
+  micBtn.classList.add('listening');
+  statusEl.textContent = 'Listening…';
+
+  recognition.start();
+  recognition.onresult = (e) => {
+    const text = e.results[0][0].transcript;
+    transcriptEl.textContent = '"' + text + '"';
+    statusEl.textContent = 'Got it! Routing to AI Assistant…';
+    micBtn.classList.remove('listening');
+    setTimeout(() => {
+      goPage('assistant');
+      appendBubble(text, 'user');
+      getAIReply(text).then(reply => appendBubble(reply, 'ai'));
+    }, 700);
+  };
+  recognition.onerror = () => {
+    statusEl.textContent = 'Could not hear you clearly — please try again.';
+    micBtn.classList.remove('listening');
+  };
+  recognition.onend = () => micBtn.classList.remove('listening');
+}
+</script>
+</body>
+</html>

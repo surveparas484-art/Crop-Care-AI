@@ -1,0 +1,14 @@
+CROPCARE AI — DEPLOYMENT CHECKLIST
+
+[ ] Upload the CONTENTS of this folder to a new GitHub repository.
+[ ] Import the repository into Vercel.
+[ ] Add OPENROUTER_API_KEY in Vercel Environment Variables (never in GitHub).
+[ ] Optional: add OPENROUTER_MODEL=google/gemini-2.5-flash.
+[ ] Redeploy after saving environment variables.
+[ ] Test /api/config — should show aiEnabled: true (no key is displayed).
+[ ] Test AI chat and crop recommendation.
+[ ] Test leaf scan with a clear JPG/PNG/WebP photo.
+[ ] Allow browser location and test weather and nearby centres.
+[ ] Test disease alerts.
+
+If AI is disabled, check the variable name and redeploy. If a live data feature fails, check Vercel Function Logs; third-party data services may be temporarily unavailable.

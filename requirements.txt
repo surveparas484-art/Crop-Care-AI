@@ -1,0 +1,1 @@
+# CropCare AI uses Python standard-library modules only.
